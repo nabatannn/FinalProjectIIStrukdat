@@ -8,3 +8,5 @@ export const CONFIG = {
   bearing: -20,
   requestTimeout: 15000,
 };
+
+/*tes*/
