@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rute Multi-Tujuan — Final Project Strukdat</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/image.png" type="image/png" />
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -25,11 +25,29 @@
 
     <div class="panel__body">
       <section class="block">
-        <h2 class="block__title">Selamat datang</h2>
-        <p class="hint">
-          Peta sudah siap. Tambahkan satu titik awal dan beberapa titik tujuan,
-          lalu hitung rute dengan urutan tetap atau greedy.
-        </p>
+        <h2 class="block__title">Cari Lokasi</h2>
+        <form class="search" id="search-form">
+          <input id="search-input" type="search" placeholder="Contoh: Monas Jakarta" autocomplete="off" />
+          <button type="submit" class="btn btn--ghost btn--sm">Cari</button>
+        </form>
+        <div class="search-results" id="search-results" hidden></div>
+      </section>
+
+      <section class="block">
+        <div class="block__head">
+          <h2 class="block__title">Titik Perjalanan</h2>
+          <span class="badge" id="points-count">0 titik</span>
+        </div>
+        <div class="add-actions">
+          <button class="btn btn--sm" id="btn-add-start" type="button">＋ Titik Awal</button>
+          <button class="btn btn--sm btn--primary" id="btn-add-dest" type="button">＋ Tujuan</button>
+        </div>
+        <p class="hint" id="add-hint">Klik peta untuk menaruh titik awal.</p>
+        <ul class="points" id="points-list"></ul>
+        <div class="row-actions">
+          <button class="btn btn--ghost" id="btn-reset" type="button">Reset</button>
+          <button class="btn btn--primary" id="btn-route" type="button">Hitung Rute</button>
+        </div>
       </section>
 
       <section class="block">
