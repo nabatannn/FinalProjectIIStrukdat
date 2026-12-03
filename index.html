@@ -51,6 +51,34 @@
       </section>
 
       <section class="block">
+        <button class="collapse-toggle" id="btn-analysis" aria-expanded="false" type="button">
+          <span class="block__title">Analisis Graph (BFS / DFS / Dijkstra)</span>
+          <span class="collapse-toggle__icon">▾</span>
+        </button>
+        <div class="analysis" id="analysis" hidden>
+          <p class="hint">Analisis memakai bobot jarak garis lurus (akan memakai jarak jalan pada tahap berikutnya).</p>
+          <div class="analysis__grid">
+            <div class="analysis__item">
+              <span class="tag tag--bfs">BFS</span>
+              <p id="bfs-order">—</p>
+            </div>
+            <div class="analysis__item">
+              <span class="tag tag--dfs">DFS</span>
+              <p id="dfs-order">—</p>
+            </div>
+            <div class="analysis__item">
+              <span class="tag tag--dijkstra">Dijkstra</span>
+              <p id="dijkstra-out">—</p>
+            </div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-graph" />
+            <span>Gambar edge graph di peta</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="block">
         <h2 class="block__title">Tampilan Peta</h2>
         <div class="row-actions">
           <button class="btn btn--sm" id="btn-3d" type="button">Mode 3D</button>

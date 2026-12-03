@@ -31,6 +31,12 @@ export class UI {
       reset: document.getElementById('btn-reset'),
       route: document.getElementById('btn-route'),
       toast: document.getElementById('toast'),
+      analysisToggle: document.getElementById('btn-analysis'),
+      analysis: document.getElementById('analysis'),
+      bfsOrder: document.getElementById('bfs-order'),
+      dfsOrder: document.getElementById('dfs-order'),
+      dijkstraOut: document.getElementById('dijkstra-out'),
+      toggleGraph: document.getElementById('toggle-graph'),
     };
 
     this._bind();
@@ -79,6 +85,17 @@ export class UI {
       if (result) this.handlers.onPickSearch?.(result);
       this.hideSearchResults();
     });
+
+    this.els.analysisToggle?.addEventListener('click', () => {
+      const open = this.els.analysis.hidden;
+      this.els.analysis.hidden = !open;
+      this.els.analysisToggle.setAttribute('aria-expanded', String(open));
+      this.els.analysisToggle.classList.toggle('is-open', open);
+    });
+
+    this.els.toggleGraph?.addEventListener('change', () => {
+      this.handlers.onToggleGraph?.(this.els.toggleGraph.checked);
+    });
   }
 
   setAddKind(kind) {
@@ -123,6 +140,34 @@ export class UI {
     if (this.els.searchResults) {
       this.els.searchResults.hidden = true;
       this.els.searchResults.innerHTML = '';
+    }
+  }
+
+  renderAnalysis(analysis) {
+    const { bfs = [], dfs = [], dijkstra = [], hasStart = false } = analysis || {};
+    const empty = '<span class="muted">Tambahkan titik awal terlebih dahulu.</span>';
+    const emptyDest = '<span class="muted">Belum ada titik tujuan.</span>';
+    const orderText = (items) => (items.length ? escapeHtml(items.join(' → ')) : empty);
+
+    if (this.els.bfsOrder) {
+      this.els.bfsOrder.innerHTML = orderText(bfs);
+    }
+    if (this.els.dfsOrder) {
+      this.els.dfsOrder.innerHTML = orderText(dfs);
+    }
+    if (this.els.dijkstraOut) {
+      const rows = dijkstra.map(
+        (item) =>
+          `<li><span>${escapeHtml(item.label)}</span><b>${escapeHtml(item.distance)}</b></li>`,
+      );
+      this.els.dijkstraOut.innerHTML = rows.length
+        ? `<ul class="dijkstra-list">${rows.join('')}</ul>`
+        : hasStart
+          ? emptyDest
+          : empty;
+    }
+    if (!hasStart && this.els.toggleGraph) {
+      this.els.toggleGraph.checked = false;
     }
   }
 

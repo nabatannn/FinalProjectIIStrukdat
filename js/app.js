@@ -1,5 +1,6 @@
 import { MapView } from './map.js';
 import { UI } from './ui.js';
+import { Graph } from './graph.js';
 
 let idCounter = 0;
 
@@ -7,6 +8,7 @@ const state = {
   start: null,
   destinations: [],
   addKind: 'start',
+  graphVisible: false,
 };
 
 const mapView = new MapView({
@@ -25,6 +27,10 @@ const ui = new UI({
   onPickSearch: (place) => {
     addPoint(state.addKind, place);
     ui.showToast(`Ditambahkan: ${place.name.split(',')[0]}`);
+  },
+  onToggleGraph: (visible) => {
+    state.graphVisible = visible;
+    mapView.setGraphVisible(visible);
   },
 });
 
@@ -98,6 +104,45 @@ function refresh() {
   mapView.setMarkers(points, labels);
   ui.renderPoints(state.start, state.destinations);
   ui.setAddKind(state.addKind);
+  updateGraph();
+}
+
+function formatDistance(meters) {
+  if (!Number.isFinite(meters)) return '—';
+  return meters >= 1000 ? `${(meters / 1000).toFixed(2)} km` : `${Math.round(meters)} m`;
+}
+
+function updateGraph() {
+  if (!state.start) {
+    state.graphVisible = false;
+    mapView.setGraph([], []);
+    mapView.setGraphVisible(false);
+    ui.renderAnalysis({ hasStart: false });
+    return;
+  }
+
+  const points = [state.start, ...state.destinations];
+  const graph = Graph.fromPoints(points);
+  const labels = points.map((_, index) => (index === 0 ? 'S' : String(index)));
+
+  const bfs = graph.bfs(0).map((index) => labels[index]);
+  const dfs = graph.dfs(0).map((index) => labels[index]);
+  const { dist } = graph.dijkstra(0);
+  const dijkstra = state.destinations.map((_, offset) => {
+    const index = offset + 1;
+    return { label: labels[index], distance: formatDistance(dist[index]) };
+  });
+
+  const edges = [];
+  for (let i = 0; i < points.length; i += 1) {
+    for (let j = i + 1; j < points.length; j += 1) {
+      edges.push([i, j]);
+    }
+  }
+
+  mapView.setGraph(points, edges);
+  mapView.setGraphVisible(state.graphVisible);
+  ui.renderAnalysis({ hasStart: true, bfs, dfs, dijkstra });
 }
 
 async function searchPlaces(query) {

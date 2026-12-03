@@ -4,6 +4,9 @@ export class MapView {
   constructor({ container, onClick, onMarkerClick }) {
     this.is3D = true;
     this.markers = new Map();
+    this.graphVisible = false;
+    this.graphPoints = [];
+    this.graphEdges = [];
     this.onClick = onClick;
     this.onMarkerClick = onMarkerClick;
 
@@ -23,6 +26,7 @@ export class MapView {
 
     this.map.on('load', () => {
       this._prepare3D();
+      this._prepareGraph();
     });
 
     this.map.on('click', (event) => {
@@ -37,6 +41,67 @@ export class MapView {
       } catch (err) {
         console.warn('Tidak dapat mengatur layer 3D:', err);
       }
+    }
+  }
+
+  _graphGeoJSON() {
+    const features = this.graphEdges
+      .map(([from, to]) => {
+        const a = this.graphPoints[from];
+        const b = this.graphPoints[to];
+        if (!a || !b) return null;
+        return {
+          type: 'Feature',
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [a.lng, a.lat],
+              [b.lng, b.lat],
+            ],
+          },
+          properties: {},
+        };
+      })
+      .filter(Boolean);
+
+    return { type: 'FeatureCollection', features };
+  }
+
+  _prepareGraph() {
+    if (!this.map.getSource('graph')) {
+      this.map.addSource('graph', { type: 'geojson', data: this._graphGeoJSON() });
+    }
+    if (!this.map.getLayer('graph-lines')) {
+      this.map.addLayer({
+        id: 'graph-lines',
+        type: 'line',
+        source: 'graph',
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round',
+          visibility: this.graphVisible ? 'visible' : 'none',
+        },
+        paint: {
+          'line-color': '#38bdf8',
+          'line-width': 1.5,
+          'line-opacity': 0.7,
+          'line-dasharray': [2, 2],
+        },
+      });
+    }
+  }
+
+  setGraph(points, edges) {
+    this.graphPoints = points;
+    this.graphEdges = edges;
+    const source = this.map.getSource('graph');
+    if (source) source.setData(this._graphGeoJSON());
+  }
+
+  setGraphVisible(visible) {
+    this.graphVisible = visible;
+    if (this.map.getLayer('graph-lines')) {
+      this.map.setLayoutProperty('graph-lines', 'visibility', visible ? 'visible' : 'none');
     }
   }
 
