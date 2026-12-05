@@ -1,14 +1,18 @@
 import { MapView } from './map.js';
 import { UI } from './ui.js';
 import { Graph } from './graph.js';
+import { fetchOrderedRoute, formatDistance } from './routing.js';
 
 let idCounter = 0;
+let routeSeq = 0;
+let routeController = null;
 
 const state = {
   start: null,
   destinations: [],
   addKind: 'start',
   graphVisible: false,
+  route: null,
 };
 
 const mapView = new MapView({
@@ -22,7 +26,7 @@ const ui = new UI({
   onReset: resetAll,
   onRemovePoint: removePoint,
   onMovePoint: moveDestination,
-  onRoute: () => ui.showToast('Perhitungan rute ditambahkan pada tahap berikutnya.'),
+  onRoute: handleRoute,
   onSearch: searchPlaces,
   onPickSearch: (place) => {
     addPoint(state.addKind, place);
@@ -40,6 +44,7 @@ function nextId() {
 }
 
 function addPoint(kind, { lng, lat, name }) {
+  invalidateRoute();
   if (kind === 'start') {
     state.start = {
       id: 'start',
@@ -63,6 +68,7 @@ function addPoint(kind, { lng, lat, name }) {
 }
 
 function removePoint(id) {
+  invalidateRoute();
   if (state.start?.id === id) {
     state.start = null;
     state.addKind = 'start';
@@ -76,6 +82,7 @@ function moveDestination(id, direction) {
   const index = state.destinations.findIndex((point) => point.id === id);
   const target = index + direction;
   if (index < 0 || target < 0 || target >= state.destinations.length) return;
+  invalidateRoute();
   [state.destinations[index], state.destinations[target]] = [
     state.destinations[target],
     state.destinations[index],
@@ -89,6 +96,7 @@ function setAddKind(kind) {
 }
 
 function resetAll() {
+  invalidateRoute();
   state.start = null;
   state.destinations = [];
   state.addKind = 'start';
@@ -107,9 +115,59 @@ function refresh() {
   updateGraph();
 }
 
-function formatDistance(meters) {
-  if (!Number.isFinite(meters)) return '—';
-  return meters >= 1000 ? `${(meters / 1000).toFixed(2)} km` : `${Math.round(meters)} m`;
+function invalidateRoute() {
+  routeSeq += 1;
+  routeController?.abort();
+  routeController = null;
+  state.route = null;
+  ui.clearRoute();
+  ui.setRouteBusy(false);
+  mapView.clearRoute();
+}
+
+async function handleRoute() {
+  if (!state.start) {
+    ui.showToast('Tambahkan titik awal terlebih dahulu.', 'error');
+    return;
+  }
+  if (!state.destinations.length) {
+    ui.showToast('Tambahkan minimal satu titik tujuan.', 'error');
+    return;
+  }
+
+  routeController?.abort();
+  const seq = ++routeSeq;
+  const controller = new AbortController();
+  routeController = controller;
+  const points = [state.start, ...state.destinations];
+  const labels = points.map((_, index) => (index === 0 ? 'S' : String(index)));
+
+  ui.setRouteBusy(true);
+  try {
+    const route = await fetchOrderedRoute(points, { signal: controller.signal });
+    if (seq !== routeSeq) return;
+
+    state.route = route;
+    mapView.setRoute(route.geometry);
+    mapView.fitRoute(route.geometry);
+    ui.renderRoute({
+      distance: route.distance,
+      duration: route.duration,
+      legs: route.legs,
+      labels,
+    });
+    ui.showToast(`Rute ditemukan: ${formatDistance(route.distance)}.`);
+  } catch (error) {
+    if (seq !== routeSeq) return;
+    if (error.name === 'AbortError') return;
+    console.error(error);
+    ui.showToast('Gagal menghitung rute. Coba lagi.', 'error');
+  } finally {
+    if (seq === routeSeq) {
+      routeController = null;
+      ui.setRouteBusy(false);
+    }
+  }
 }
 
 function updateGraph() {

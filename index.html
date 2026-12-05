@@ -51,12 +51,33 @@
       </section>
 
       <section class="block">
+        <div class="block__head">
+          <h2 class="block__title">Rute Perjalanan</h2>
+          <span class="badge" id="route-badge" hidden>0 ruas</span>
+        </div>
+        <p class="hint" id="route-empty">Hitung rute untuk melihat jalur, jarak, dan waktu tempuh.</p>
+        <div class="route-result" id="route-result" hidden>
+          <div class="route-total">
+            <div class="route-stat">
+              <span class="route-stat__value" id="route-distance">—</span>
+              <span class="route-stat__label">Total jarak</span>
+            </div>
+            <div class="route-stat">
+              <span class="route-stat__value" id="route-duration">—</span>
+              <span class="route-stat__label">Estimasi waktu</span>
+            </div>
+          </div>
+          <ul class="route-legs" id="route-legs"></ul>
+        </div>
+      </section>
+
+      <section class="block">
         <button class="collapse-toggle" id="btn-analysis" aria-expanded="false" type="button">
           <span class="block__title">Analisis Graph (BFS / DFS / Dijkstra)</span>
           <span class="collapse-toggle__icon">▾</span>
         </button>
         <div class="analysis" id="analysis" hidden>
-          <p class="hint">Analisis memakai bobot jarak garis lurus (akan memakai jarak jalan pada tahap berikutnya).</p>
+          <p class="hint">Analisis memakai bobot jarak garis lurus, sedangkan rute memakai jarak jalan OSRM.</p>
           <div class="analysis__grid">
             <div class="analysis__item">
               <span class="tag tag--bfs">BFS</span>

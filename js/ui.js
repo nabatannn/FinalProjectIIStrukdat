@@ -1,3 +1,5 @@
+import { formatDistance, formatDuration } from './routing.js';
+
 const escapeHtml = (value = '') =>
   String(value)
     .replaceAll('&', '&amp;')
@@ -37,6 +39,12 @@ export class UI {
       dfsOrder: document.getElementById('dfs-order'),
       dijkstraOut: document.getElementById('dijkstra-out'),
       toggleGraph: document.getElementById('toggle-graph'),
+      routeBadge: document.getElementById('route-badge'),
+      routeEmpty: document.getElementById('route-empty'),
+      routeResult: document.getElementById('route-result'),
+      routeDistance: document.getElementById('route-distance'),
+      routeDuration: document.getElementById('route-duration'),
+      routeLegs: document.getElementById('route-legs'),
     };
 
     this._bind();
@@ -115,6 +123,45 @@ export class UI {
       button.disabled = busy;
       button.textContent = busy ? '…' : 'Cari';
     }
+  }
+
+  setRouteBusy(busy) {
+    if (!this.els.route) return;
+    this.els.route.disabled = busy;
+    this.els.route.textContent = busy ? 'Menghitung…' : 'Hitung Rute';
+  }
+
+  renderRoute({ distance, duration, legs = [], labels = [] } = {}) {
+    if (this.els.routeDistance) this.els.routeDistance.textContent = formatDistance(distance);
+    if (this.els.routeDuration) this.els.routeDuration.textContent = formatDuration(duration);
+
+    const rows = legs.map((leg, index) => {
+      const from = labels[index] ?? String(index);
+      const to = labels[index + 1] ?? String(index + 1);
+      return `<li class="route-leg">
+        <span class="route-leg__path">${escapeHtml(from)} → ${escapeHtml(to)}</span>
+        <span class="route-leg__meta">${escapeHtml(formatDistance(leg.distance))} · ${escapeHtml(
+          formatDuration(leg.duration),
+        )}</span>
+      </li>`;
+    });
+
+    if (this.els.routeLegs) this.els.routeLegs.innerHTML = rows.join('');
+    if (this.els.routeBadge) {
+      this.els.routeBadge.textContent = `${legs.length} ruas`;
+      this.els.routeBadge.hidden = false;
+    }
+    if (this.els.routeEmpty) this.els.routeEmpty.hidden = true;
+    if (this.els.routeResult) this.els.routeResult.hidden = false;
+  }
+
+  clearRoute() {
+    if (this.els.routeResult) this.els.routeResult.hidden = true;
+    if (this.els.routeEmpty) this.els.routeEmpty.hidden = false;
+    if (this.els.routeLegs) this.els.routeLegs.innerHTML = '';
+    if (this.els.routeDistance) this.els.routeDistance.textContent = '—';
+    if (this.els.routeDuration) this.els.routeDuration.textContent = '—';
+    if (this.els.routeBadge) this.els.routeBadge.hidden = true;
   }
 
   renderSearchResults(results) {

@@ -7,6 +7,7 @@ export class MapView {
     this.graphVisible = false;
     this.graphPoints = [];
     this.graphEdges = [];
+    this.routeGeoJSON = null;
     this.onClick = onClick;
     this.onMarkerClick = onMarkerClick;
 
@@ -27,6 +28,7 @@ export class MapView {
     this.map.on('load', () => {
       this._prepare3D();
       this._prepareGraph();
+      this._prepareRoute();
     });
 
     this.map.on('click', (event) => {
@@ -103,6 +105,84 @@ export class MapView {
     if (this.map.getLayer('graph-lines')) {
       this.map.setLayoutProperty('graph-lines', 'visibility', visible ? 'visible' : 'none');
     }
+  }
+
+  _prepareRoute() {
+    if (!this.map.getSource('route')) {
+      this.map.addSource('route', {
+        type: 'geojson',
+        data: this.routeGeoJSON || { type: 'FeatureCollection', features: [] },
+      });
+    }
+    if (!this.map.getLayer('route-casing')) {
+      this.map.addLayer({
+        id: 'route-casing',
+        type: 'line',
+        source: 'route',
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round',
+        },
+        paint: {
+          'line-color': '#ffffff',
+          'line-width': 9,
+          'line-opacity': 0.9,
+        },
+      });
+    }
+    if (!this.map.getLayer('route-line')) {
+      this.map.addLayer({
+        id: 'route-line',
+        type: 'line',
+        source: 'route',
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round',
+        },
+        paint: {
+          'line-color': '#2f80ed',
+          'line-width': 5,
+          'line-opacity': 1,
+        },
+      });
+    }
+  }
+
+  setRoute(geometry) {
+    if (!geometry?.coordinates?.length) {
+      this.clearRoute();
+      return;
+    }
+
+    this.routeGeoJSON = {
+      type: 'Feature',
+      geometry,
+      properties: {},
+    };
+    const source = this.map.getSource('route');
+    if (source) source.setData(this.routeGeoJSON);
+  }
+
+  clearRoute() {
+    this.routeGeoJSON = null;
+    const source = this.map.getSource('route');
+    if (source) source.setData({ type: 'FeatureCollection', features: [] });
+  }
+
+  fitRoute(geometry) {
+    const coordinates = geometry?.coordinates;
+    if (!Array.isArray(coordinates) || !coordinates.length) return;
+
+    const bounds = new maplibregl.LngLatBounds();
+    for (const coordinate of coordinates) bounds.extend(coordinate);
+
+    const collapsed = document.getElementById('panel')?.classList.contains('is-collapsed');
+    const left = window.innerWidth > 720 ? (collapsed ? 80 : 420) : 40;
+    this.map.fitBounds(bounds, {
+      padding: { top: 90, bottom: 90, left, right: 80 },
+      maxZoom: 16,
+      duration: 900,
+    });
   }
 
   set3D(enabled) {

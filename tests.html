@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Uji Algoritma Graph</title>
+  <title>Uji Graph & Routing</title>
   <style>
     body {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -19,13 +19,19 @@
   </style>
 </head>
 <body>
-  <h1>Uji Algoritma Graph</h1>
-  <p>Graph, BFS, DFS, dan Dijkstra.</p>
+  <h1>Uji Graph & Routing</h1>
+  <p>Graph, BFS, DFS, Dijkstra, dan helper rute OSRM.</p>
   <div id="output"></div>
   <div id="summary"></div>
 
   <script type="module">
     import { Graph, haversine } from './js/graph.js';
+    import {
+      buildRouteUrl,
+      formatDistance,
+      formatDuration,
+      parseRouteResponse,
+    } from './js/routing.js';
 
     const output = document.getElementById('output');
     const summary = document.getElementById('summary');
@@ -100,6 +106,57 @@
     test('legsForOrder menjumlahkan jarak tiap ruas', () => {
       const result = makeGraph().legsForOrder(0, [2, 1, 3]);
       approx(result.total, 12, 1e-9, 'total jarak');
+    });
+
+    test('buildRouteUrl menyusun koordinat dan parameter OSRM', () => {
+      const url = buildRouteUrl([
+        { lng: 110.1, lat: -7.1 },
+        { lng: 110.2, lat: -7.2 },
+      ]);
+      assert(url.includes('/route/v1/driving/110.1,-7.1;110.2,-7.2'), url);
+      assert(url.includes('overview=full'), 'overview=full');
+      assert(url.includes('geometries=geojson'), 'geometries=geojson');
+    });
+
+    test('parseRouteResponse mengekstrak jarak, waktu, dan ruas', () => {
+      const route = parseRouteResponse({
+        code: 'Ok',
+        routes: [
+          {
+            distance: 1000,
+            duration: 120,
+            geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] },
+            legs: [
+              { distance: 400, duration: 60 },
+              { distance: 600, duration: 60 },
+            ],
+          },
+        ],
+      });
+      approx(route.distance, 1000, 1e-9, 'jarak total');
+      approx(route.duration, 120, 1e-9, 'durasi total');
+      assert(route.legs.length === 2, 'jumlah ruas');
+      approx(route.legs[1].distance, 600, 1e-9, 'jarak ruas kedua');
+    });
+
+    test('parseRouteResponse menolak respons tanpa rute', () => {
+      let threw = false;
+      try {
+        parseRouteResponse({ code: 'NoRoute', routes: [] });
+      } catch (error) {
+        threw = true;
+      }
+      assert(threw, 'harus melempar error');
+    });
+
+    test('formatDistance memilih satuan meter atau kilometer', () => {
+      assert(formatDistance(500) === '500 m', formatDistance(500));
+      assert(formatDistance(1500) === '1.50 km', formatDistance(1500));
+    });
+
+    test('formatDuration memformat menit dan jam', () => {
+      assert(formatDuration(120) === '2 menit', formatDuration(120));
+      assert(formatDuration(5400) === '1 jam 30 menit', formatDuration(5400));
     });
 
     output.innerHTML = lines.join('');
