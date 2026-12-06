@@ -20,7 +20,7 @@
 </head>
 <body>
   <h1>Uji Graph & Routing</h1>
-  <p>Graph, BFS, DFS, Dijkstra, dan helper rute OSRM.</p>
+  <p>Graph, BFS, DFS, Dijkstra, greedy, dan helper rute/matriks OSRM.</p>
   <div id="output"></div>
   <div id="summary"></div>
 
@@ -28,9 +28,11 @@
     import { Graph, haversine } from './js/graph.js';
     import {
       buildRouteUrl,
+      buildTableUrl,
       formatDistance,
       formatDuration,
       parseRouteResponse,
+      parseTableResponse,
     } from './js/routing.js';
 
     const output = document.getElementById('output');
@@ -108,6 +110,15 @@
       approx(result.total, 12, 1e-9, 'total jarak');
     });
 
+    test('greedy nearest-neighbor memilih 0 → 2 → 1 → 3', () => {
+      const result = makeGraph().nearestNeighbor(0, [1, 2, 3]);
+      assert(
+        JSON.stringify(result.order) === JSON.stringify([2, 1, 3]),
+        `urutan salah: ${JSON.stringify(result.order)}`,
+      );
+      approx(result.total, 12, 1e-9, 'total jarak');
+    });
+
     test('buildRouteUrl menyusun koordinat dan parameter OSRM', () => {
       const url = buildRouteUrl([
         { lng: 110.1, lat: -7.1 },
@@ -147,6 +158,30 @@
         threw = true;
       }
       assert(threw, 'harus melempar error');
+    });
+
+    test('buildTableUrl menyusun URL matriks jarak', () => {
+      const url = buildTableUrl([
+        { lng: 110.1, lat: -7.1 },
+        { lng: 110.2, lat: -7.2 },
+        { lng: 110.3, lat: -7.3 },
+      ]);
+      assert(url.includes('/table/v1/driving/110.1,-7.1;110.2,-7.2;110.3,-7.3'), url);
+      assert(url.includes('annotations=distance'), 'annotations=distance');
+    });
+
+    test('parseTableResponse menormalkan matriks jarak', () => {
+      const matrix = parseTableResponse({
+        code: 'Ok',
+        distances: [
+          [0, 1200, null],
+          [1300, 0, 900],
+          [1100, 1000, 0],
+        ],
+      });
+      assert(matrix[0][1] === 1200, 'jarak 0-1');
+      assert(matrix[0][2] === Infinity, 'null menjadi Infinity');
+      assert(matrix[2][0] === 1100, 'jarak 2-0');
     });
 
     test('formatDistance memilih satuan meter atau kilometer', () => {

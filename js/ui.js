@@ -45,6 +45,8 @@ export class UI {
       routeDistance: document.getElementById('route-distance'),
       routeDuration: document.getElementById('route-duration'),
       routeLegs: document.getElementById('route-legs'),
+      toggleGreedy: document.getElementById('toggle-greedy'),
+      animate: document.getElementById('btn-animate'),
     };
 
     this._bind();
@@ -104,6 +106,12 @@ export class UI {
     this.els.toggleGraph?.addEventListener('change', () => {
       this.handlers.onToggleGraph?.(this.els.toggleGraph.checked);
     });
+
+    this.els.toggleGreedy?.addEventListener('change', () => {
+      this.handlers.onToggleGreedy?.(this.els.toggleGreedy.checked);
+    });
+
+    this.els.animate?.addEventListener('click', () => this.handlers.onAnimate?.());
   }
 
   setAddKind(kind) {
@@ -131,9 +139,17 @@ export class UI {
     this.els.route.textContent = busy ? 'Menghitung…' : 'Hitung Rute';
   }
 
+  setAnimating(active) {
+    if (!this.els.animate) return;
+    this.els.animate.textContent = active ? '⏹ Stop Animasi' : '▶ Animasi Rute';
+    this.els.animate.classList.toggle('is-active', active);
+  }
+
   renderRoute({ distance, duration, legs = [], labels = [] } = {}) {
     if (this.els.routeDistance) this.els.routeDistance.textContent = formatDistance(distance);
     if (this.els.routeDuration) this.els.routeDuration.textContent = formatDuration(duration);
+    this.setAnimating(false);
+    if (this.els.animate) this.els.animate.hidden = false;
 
     const rows = legs.map((leg, index) => {
       const from = labels[index] ?? String(index);
@@ -162,6 +178,10 @@ export class UI {
     if (this.els.routeDistance) this.els.routeDistance.textContent = '—';
     if (this.els.routeDuration) this.els.routeDuration.textContent = '—';
     if (this.els.routeBadge) this.els.routeBadge.hidden = true;
+    if (this.els.animate) {
+      this.setAnimating(false);
+      this.els.animate.hidden = true;
+    }
   }
 
   renderSearchResults(results) {

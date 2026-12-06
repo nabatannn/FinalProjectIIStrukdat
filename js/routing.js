@@ -32,6 +32,36 @@ export function buildRouteUrl(points, profile = 'driving') {
   return url.toString();
 }
 
+export function buildTableUrl(points, profile = 'driving') {
+  if (!Array.isArray(points) || points.length < 2) {
+    throw new Error('Minimal dua titik diperlukan untuk menghitung matriks jarak.');
+  }
+
+  const coordinates = points
+    .map((point) => `${Number(point.lng)},${Number(point.lat)}`)
+    .join(';');
+  const url = new URL(`${CONFIG.osrmBase}/table/v1/${profile}/${coordinates}`);
+  url.searchParams.set('annotations', 'distance');
+  return url.toString();
+}
+
+export function parseTableResponse(payload) {
+  if (
+    !payload ||
+    payload.code !== 'Ok' ||
+    !Array.isArray(payload.distances) ||
+    !payload.distances.length
+  ) {
+    throw new Error(`OSRM: ${payload?.code || 'matriks jarak tidak tersedia'}`);
+  }
+
+  return payload.distances.map((row) =>
+    (Array.isArray(row) ? row : []).map((value) =>
+      Number.isFinite(value) ? value : Infinity,
+    ),
+  );
+}
+
 export function parseRouteResponse(payload) {
   if (!payload || payload.code !== 'Ok' || !Array.isArray(payload.routes) || !payload.routes.length) {
     throw new Error(`OSRM: ${payload?.code || 'rute tidak ditemukan'}`);
@@ -53,8 +83,7 @@ export function parseRouteResponse(payload) {
   };
 }
 
-export async function fetchOrderedRoute(points, { signal } = {}) {
-  const url = buildRouteUrl(points);
+async function fetchJson(url, { signal } = {}) {
   const controller = new AbortController();
   let timedOut = false;
   const timeout = setTimeout(() => {
@@ -72,12 +101,20 @@ export async function fetchOrderedRoute(points, { signal } = {}) {
       headers: { Accept: 'application/json' },
     });
     if (!response.ok) throw new Error(`OSRM HTTP ${response.status}`);
-    return parseRouteResponse(await response.json());
+    return await response.json();
   } catch (error) {
-    if (timedOut) throw new Error('Waktu permintaan rute habis.');
+    if (timedOut) throw new Error('Waktu permintaan OSRM habis.');
     throw error;
   } finally {
     clearTimeout(timeout);
     signal?.removeEventListener('abort', onAbort);
   }
+}
+
+export async function fetchOrderedRoute(points, options = {}) {
+  return parseRouteResponse(await fetchJson(buildRouteUrl(points), options));
+}
+
+export async function fetchDistanceMatrix(points, options = {}) {
+  return parseTableResponse(await fetchJson(buildTableUrl(points), options));
 }

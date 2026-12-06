@@ -617,6 +617,28 @@ body {
   opacity: 0.65;
 }
 
+.route-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.route-actions .btn.is-active {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: rgba(47, 128, 237, 0.08);
+  box-shadow: 0 0 0 3px rgba(47, 128, 237, 0.1);
+}
+
+.route-runner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 3px solid #fff;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35);
+  pointer-events: none;
+}
+
 @media (max-width: 720px) {
   .panel {
     top: auto;

@@ -1,17 +1,19 @@
 import { MapView } from './map.js';
 import { UI } from './ui.js';
 import { Graph } from './graph.js';
-import { fetchOrderedRoute, formatDistance } from './routing.js';
+import { fetchDistanceMatrix, fetchOrderedRoute, formatDistance } from './routing.js';
 
 let idCounter = 0;
 let routeSeq = 0;
 let routeController = null;
+let animationActive = false;
 
 const state = {
   start: null,
   destinations: [],
   addKind: 'start',
   graphVisible: false,
+  greedyEnabled: false,
   route: null,
 };
 
@@ -36,6 +38,11 @@ const ui = new UI({
     state.graphVisible = visible;
     mapView.setGraphVisible(visible);
   },
+  onToggleGreedy: (enabled) => {
+    state.greedyEnabled = enabled;
+    invalidateRoute();
+  },
+  onAnimate: handleAnimate,
 });
 
 function nextId() {
@@ -115,7 +122,51 @@ function refresh() {
   updateGraph();
 }
 
+function stopAnimation() {
+  mapView.stopRouteAnimation();
+  animationActive = false;
+  ui.setAnimating(false);
+}
+
+function handleAnimate() {
+  if (animationActive) {
+    stopAnimation();
+    return;
+  }
+  if (!state.route?.geometry) {
+    ui.showToast('Hitung rute terlebih dahulu.', 'error');
+    return;
+  }
+
+  animationActive = true;
+  ui.setAnimating(true);
+  mapView.startRouteAnimation(state.route.geometry, {
+    onEnd: () => {
+      animationActive = false;
+      ui.setAnimating(false);
+    },
+  });
+}
+
+async function applyGreedyOrder(points, signal) {
+  const matrix = await fetchDistanceMatrix(points, { signal });
+  const graph = new Graph(points).applyMatrix(matrix);
+  const targets = state.destinations.map((_, index) => index + 1);
+  const result = graph.nearestNeighbor(0, targets);
+  const byIndex = new Map(state.destinations.map((point, index) => [index + 1, point]));
+  const reordered = result.order.map((index) => byIndex.get(index)).filter(Boolean);
+
+  for (const point of state.destinations) {
+    if (!reordered.includes(point)) reordered.push(point);
+  }
+
+  state.destinations = reordered;
+  refresh();
+  return state.destinations.map((_, index) => String(index + 1));
+}
+
 function invalidateRoute() {
+  stopAnimation();
   routeSeq += 1;
   routeController?.abort();
   routeController = null;
@@ -135,15 +186,32 @@ async function handleRoute() {
     return;
   }
 
+  stopAnimation();
+  mapView.clearRoute();
+  ui.clearRoute();
+  state.route = null;
+
   routeController?.abort();
   const seq = ++routeSeq;
   const controller = new AbortController();
   routeController = controller;
-  const points = [state.start, ...state.destinations];
-  const labels = points.map((_, index) => (index === 0 ? 'S' : String(index)));
+  let stage = 'rute';
 
   ui.setRouteBusy(true);
   try {
+    let greedyLabels = null;
+    if (state.greedyEnabled && state.destinations.length > 1) {
+      stage = 'greedy';
+      greedyLabels = await applyGreedyOrder(
+        [state.start, ...state.destinations],
+        controller.signal,
+      );
+      if (seq !== routeSeq) return;
+      stage = 'rute';
+    }
+
+    const points = [state.start, ...state.destinations];
+    const labels = points.map((_, index) => (index === 0 ? 'S' : String(index)));
     const route = await fetchOrderedRoute(points, { signal: controller.signal });
     if (seq !== routeSeq) return;
 
@@ -156,12 +224,19 @@ async function handleRoute() {
       legs: route.legs,
       labels,
     });
-    ui.showToast(`Rute ditemukan: ${formatDistance(route.distance)}.`);
+
+    const prefix = greedyLabels ? `Greedy ${greedyLabels.join(' → ')} · ` : '';
+    ui.showToast(`${prefix}Rute ditemukan: ${formatDistance(route.distance)}.`);
   } catch (error) {
     if (seq !== routeSeq) return;
     if (error.name === 'AbortError') return;
     console.error(error);
-    ui.showToast('Gagal menghitung rute. Coba lagi.', 'error');
+    ui.showToast(
+      stage === 'greedy'
+        ? 'Gagal mengurutkan tujuan dengan greedy.'
+        : 'Gagal menghitung rute. Coba lagi.',
+      'error',
+    );
   } finally {
     if (seq === routeSeq) {
       routeController = null;

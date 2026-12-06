@@ -152,4 +152,38 @@ export class Graph {
     }
     return { legs, total };
   }
+
+  nearestNeighbor(start, targets) {
+    const remaining = new Set(targets);
+    const order = [];
+    const legs = [];
+    let total = 0;
+    let current = start;
+
+    while (remaining.size) {
+      let chosen = null;
+      let bestDistance = Infinity;
+
+      for (const candidate of remaining) {
+        const distance = this.matrix[current][candidate];
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          chosen = candidate;
+        }
+      }
+
+      if (chosen === null) {
+        chosen = remaining.values().next().value;
+        bestDistance = this.matrix[current][chosen];
+      }
+
+      order.push(chosen);
+      legs.push({ from: current, to: chosen, distance: bestDistance });
+      total += bestDistance;
+      remaining.delete(chosen);
+      current = chosen;
+    }
+
+    return { order, legs, total };
+  }
 }

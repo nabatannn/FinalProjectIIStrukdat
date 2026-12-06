@@ -48,6 +48,10 @@
           <button class="btn btn--ghost" id="btn-reset" type="button">Reset</button>
           <button class="btn btn--primary" id="btn-route" type="button">Hitung Rute</button>
         </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle-greedy" />
+          <span>Urutkan tujuan otomatis (greedy)</span>
+        </label>
       </section>
 
       <section class="block">
@@ -68,6 +72,11 @@
             </div>
           </div>
           <ul class="route-legs" id="route-legs"></ul>
+          <div class="route-actions">
+            <button class="btn btn--sm btn--ghost" id="btn-animate" type="button" hidden>
+              ▶ Animasi Rute
+            </button>
+          </div>
         </div>
       </section>
 

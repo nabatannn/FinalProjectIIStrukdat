@@ -8,6 +8,7 @@ export class MapView {
     this.graphPoints = [];
     this.graphEdges = [];
     this.routeGeoJSON = null;
+    this.animation = null;
     this.onClick = onClick;
     this.onMarkerClick = onMarkerClick;
 
@@ -164,6 +165,7 @@ export class MapView {
   }
 
   clearRoute() {
+    this.stopRouteAnimation();
     this.routeGeoJSON = null;
     const source = this.map.getSource('route');
     if (source) source.setData({ type: 'FeatureCollection', features: [] });
@@ -183,6 +185,80 @@ export class MapView {
       maxZoom: 16,
       duration: 900,
     });
+  }
+
+  startRouteAnimation(geometry, { duration = 8000, onEnd } = {}) {
+    this.stopRouteAnimation();
+    const coordinates = geometry?.coordinates;
+    if (!Array.isArray(coordinates) || coordinates.length < 2) {
+      onEnd?.();
+      return;
+    }
+
+    const element = document.createElement('div');
+    element.className = 'route-runner';
+    const marker = new maplibregl.Marker({ element, anchor: 'center' })
+      .setLngLat(coordinates[0])
+      .addTo(this.map);
+
+    const lengths = [];
+    let total = 0;
+    for (let index = 1; index < coordinates.length; index += 1) {
+      const [x1, y1] = coordinates[index - 1];
+      const [x2, y2] = coordinates[index];
+      const length = Math.hypot(x2 - x1, y2 - y1);
+      lengths.push(length);
+      total += length;
+    }
+
+    if (!total) {
+      marker.remove();
+      onEnd?.();
+      return;
+    }
+
+    const started = performance.now();
+    const step = (now) => {
+      const progress = Math.min((now - started) / duration, 1);
+      const target = total * progress;
+      let accumulated = 0;
+      let segment = lengths.length - 1;
+
+      for (let index = 0; index < lengths.length; index += 1) {
+        if (target <= accumulated + lengths[index] || index === lengths.length - 1) {
+          segment = index;
+          break;
+        }
+        accumulated += lengths[index];
+      }
+
+      const segmentLength = lengths[segment] || 1;
+      const ratio = Math.min(Math.max((target - accumulated) / segmentLength, 0), 1);
+      const [fromLng, fromLat] = coordinates[segment];
+      const [toLng, toLat] = coordinates[segment + 1] || coordinates[segment];
+      const lng = fromLng + (toLng - fromLng) * ratio;
+      const lat = fromLat + (toLat - fromLat) * ratio;
+
+      marker.setLngLat([lng, lat]);
+      this.map.setCenter([lng, lat]);
+
+      if (progress < 1) {
+        this.animation.raf = requestAnimationFrame(step);
+      } else {
+        this.animation = null;
+        marker.remove();
+        onEnd?.();
+      }
+    };
+
+    this.animation = { marker, raf: requestAnimationFrame(step) };
+  }
+
+  stopRouteAnimation() {
+    if (!this.animation) return;
+    cancelAnimationFrame(this.animation.raf);
+    this.animation.marker.remove();
+    this.animation = null;
   }
 
   set3D(enabled) {
