@@ -7,13 +7,13 @@ let idCounter = 0;
 let routeSeq = 0;
 let routeController = null;
 let animationActive = false;
+let greedyBusy = false;
 
 const state = {
   start: null,
   destinations: [],
   addKind: 'start',
   graphVisible: false,
-  greedyEnabled: false,
   route: null,
 };
 
@@ -38,10 +38,7 @@ const ui = new UI({
     state.graphVisible = visible;
     mapView.setGraphVisible(visible);
   },
-  onToggleGreedy: (enabled) => {
-    state.greedyEnabled = enabled;
-    invalidateRoute();
-  },
+  onGreedy: handleGreedy,
   onAnimate: handleAnimate,
 });
 
@@ -134,7 +131,7 @@ function handleAnimate() {
     return;
   }
   if (!state.route?.geometry) {
-    ui.showToast('Hitung rute terlebih dahulu.', 'error');
+    ui.showToast('Jalankan rute terlebih dahulu.', 'error');
     return;
   }
 
@@ -176,6 +173,46 @@ function invalidateRoute() {
   mapView.clearRoute();
 }
 
+async function handleGreedy() {
+  if (greedyBusy) return;
+  if (!state.start) {
+    ui.showToast('Tambahkan titik awal terlebih dahulu.', 'error');
+    return;
+  }
+  if (state.destinations.length < 2) {
+    ui.showToast('Tambahkan minimal dua titik tujuan untuk mengurutkan otomatis.', 'error');
+    return;
+  }
+
+  greedyBusy = true;
+  ui.setGreedyBusy(true);
+  stopAnimation();
+  invalidateRoute();
+  routeController?.abort();
+
+  const seq = routeSeq;
+  const controller = new AbortController();
+  routeController = controller;
+
+  try {
+    const labels = await applyGreedyOrder(
+      [state.start, ...state.destinations],
+      controller.signal,
+    );
+    if (seq !== routeSeq) return;
+    ui.showToast(`Urutan otomatis: ${labels.join(' → ')}.`);
+  } catch (error) {
+    if (seq !== routeSeq) return;
+    if (error.name === 'AbortError') return;
+    console.error(error);
+    ui.showToast('Gagal mengurutkan tujuan dengan greedy.', 'error');
+  } finally {
+    if (routeController === controller) routeController = null;
+    greedyBusy = false;
+    ui.setGreedyBusy(false);
+  }
+}
+
 async function handleRoute() {
   if (!state.start) {
     ui.showToast('Tambahkan titik awal terlebih dahulu.', 'error');
@@ -195,21 +232,9 @@ async function handleRoute() {
   const seq = ++routeSeq;
   const controller = new AbortController();
   routeController = controller;
-  let stage = 'rute';
 
   ui.setRouteBusy(true);
   try {
-    let greedyLabels = null;
-    if (state.greedyEnabled && state.destinations.length > 1) {
-      stage = 'greedy';
-      greedyLabels = await applyGreedyOrder(
-        [state.start, ...state.destinations],
-        controller.signal,
-      );
-      if (seq !== routeSeq) return;
-      stage = 'rute';
-    }
-
     const points = [state.start, ...state.destinations];
     const labels = points.map((_, index) => (index === 0 ? 'S' : String(index)));
     const route = await fetchOrderedRoute(points, { signal: controller.signal });
@@ -225,18 +250,12 @@ async function handleRoute() {
       labels,
     });
 
-    const prefix = greedyLabels ? `Greedy ${greedyLabels.join(' → ')} · ` : '';
-    ui.showToast(`${prefix}Rute ditemukan: ${formatDistance(route.distance)}.`);
+    ui.showToast(`Rute ditemukan: ${formatDistance(route.distance)}.`);
   } catch (error) {
     if (seq !== routeSeq) return;
     if (error.name === 'AbortError') return;
     console.error(error);
-    ui.showToast(
-      stage === 'greedy'
-        ? 'Gagal mengurutkan tujuan dengan greedy.'
-        : 'Gagal menghitung rute. Coba lagi.',
-      'error',
-    );
+    ui.showToast('Gagal menjalankan rute. Coba lagi.', 'error');
   } finally {
     if (seq === routeSeq) {
       routeController = null;

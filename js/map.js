@@ -2,13 +2,14 @@ import { CONFIG } from './config.js';
 
 export class MapView {
   constructor({ container, onClick, onMarkerClick }) {
-    this.is3D = true;
+    this.is3D = false;
     this.markers = new Map();
     this.graphVisible = false;
     this.graphPoints = [];
     this.graphEdges = [];
     this.routeGeoJSON = null;
     this.animation = null;
+    this.routeFade = null;
     this.onClick = onClick;
     this.onMarkerClick = onMarkerClick;
 
@@ -19,12 +20,13 @@ export class MapView {
       zoom: CONFIG.zoom,
       pitch: CONFIG.pitch,
       bearing: CONFIG.bearing,
-      attributionControl: { compact: true },
+      attributionControl: false,
     });
 
-    this.map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
-    this.map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
-    this.map.addControl(new maplibregl.GeolocateControl({ trackUserLocation: true }), 'top-right');
+    this.map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left');
+    this.map.addControl(new maplibregl.GeolocateControl({ trackUserLocation: true }), 'top-left');
+    this.map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+    this.map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
 
     this.map.on('load', () => {
       this._prepare3D();
@@ -85,9 +87,9 @@ export class MapView {
           visibility: this.graphVisible ? 'visible' : 'none',
         },
         paint: {
-          'line-color': '#38bdf8',
+          'line-color': '#9aa0a6',
           'line-width': 1.5,
-          'line-opacity': 0.7,
+          'line-opacity': 0.65,
           'line-dasharray': [2, 2],
         },
       });
@@ -141,7 +143,7 @@ export class MapView {
           'line-join': 'round',
         },
         paint: {
-          'line-color': '#2f80ed',
+          'line-color': '#1a73e8',
           'line-width': 5,
           'line-opacity': 1,
         },
@@ -162,10 +164,39 @@ export class MapView {
     };
     const source = this.map.getSource('route');
     if (source) source.setData(this.routeGeoJSON);
+    this._fadeInRoute();
+  }
+
+  _fadeInRoute() {
+    if (typeof requestAnimationFrame !== 'function') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+    if (!this.map.getLayer?.('route-line') || typeof this.map.setPaintProperty !== 'function') {
+      return;
+    }
+
+    if (this.routeFade != null) cancelAnimationFrame(this.routeFade);
+    const started = performance.now();
+    const duration = 480;
+    this.map.setPaintProperty('route-line', 'line-opacity', 0);
+    this.map.setPaintProperty('route-casing', 'line-opacity', 0);
+
+    const step = (now) => {
+      const progress = Math.min((now - started) / duration, 1);
+      const eased = 1 - (1 - progress) ** 3;
+      this.map.setPaintProperty('route-line', 'line-opacity', eased);
+      this.map.setPaintProperty('route-casing', 'line-opacity', eased * 0.9);
+      this.routeFade = progress < 1 ? requestAnimationFrame(step) : null;
+    };
+
+    this.routeFade = requestAnimationFrame(step);
   }
 
   clearRoute() {
     this.stopRouteAnimation();
+    if (this.routeFade != null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this.routeFade);
+    }
+    this.routeFade = null;
     this.routeGeoJSON = null;
     const source = this.map.getSource('route');
     if (source) source.setData({ type: 'FeatureCollection', features: [] });
@@ -178,10 +209,16 @@ export class MapView {
     const bounds = new maplibregl.LngLatBounds();
     for (const coordinate of coordinates) bounds.extend(coordinate);
 
+    const desktop = window.innerWidth > 720;
     const collapsed = document.getElementById('panel')?.classList.contains('is-collapsed');
-    const left = window.innerWidth > 720 ? (collapsed ? 80 : 420) : 40;
+    const right = desktop ? (collapsed ? 90 : 460) : 40;
     this.map.fitBounds(bounds, {
-      padding: { top: 90, bottom: 90, left, right: 80 },
+      padding: {
+        top: 90,
+        bottom: desktop ? 90 : 230,
+        left: desktop ? 80 : 40,
+        right,
+      },
       maxZoom: 16,
       duration: 900,
     });
@@ -297,7 +334,7 @@ export class MapView {
           event.stopPropagation();
           this.onMarkerClick?.(point.id);
         });
-        marker = new maplibregl.Marker({ element, anchor: 'bottom', offset: [0, 4] })
+        marker = new maplibregl.Marker({ element, anchor: 'center' })
           .setLngLat([point.lng, point.lat])
           .addTo(this.map);
         this.markers.set(point.id, marker);
@@ -306,7 +343,9 @@ export class MapView {
       }
 
       const element = marker.getElement();
-      element.className = `marker marker--${kind}`;
+      element.classList.add('marker');
+      element.classList.toggle('marker--start', kind === 'start');
+      element.classList.toggle('marker--dest', kind !== 'start');
       element.title = point.name || label;
       const labelEl = element.querySelector('.marker__label');
       if (labelEl) labelEl.textContent = label;

@@ -20,10 +20,19 @@
           <p>Final Project II — Struktur Data</p>
         </div>
       </div>
-      <button id="btn-collapse" class="icon-btn" title="Sembunyikan panel" type="button">⟨</button>
+      <button id="btn-collapse" class="icon-btn" title="Sembunyikan panel" type="button">⟩</button>
     </header>
 
     <div class="panel__body">
+      <section class="guide">
+        <h2 class="guide__title">Coba sendiri</h2>
+        <ol class="guide__steps">
+          <li><span>1</span><p>Klik satu tempat sebagai titik awal.</p></li>
+          <li><span>2</span><p>Klik dua sampai lima tempat lain sebagai tujuan.</p></li>
+          <li><span>3</span><p>Tekan <b>Jalankan</b>, lalu lihat rute dan total jaraknya.</p></li>
+        </ol>
+      </section>
+
       <section class="block">
         <h2 class="block__title">Cari Lokasi</h2>
         <form class="search" id="search-form">
@@ -46,20 +55,23 @@
         <ul class="points" id="points-list"></ul>
         <div class="row-actions">
           <button class="btn btn--ghost" id="btn-reset" type="button">Reset</button>
-          <button class="btn btn--primary" id="btn-route" type="button">Hitung Rute</button>
+          <button class="btn btn--cta" id="btn-route" type="button">Jalankan</button>
         </div>
-        <label class="switch">
-          <input type="checkbox" id="toggle-greedy" />
-          <span>Urutkan tujuan otomatis (greedy)</span>
-        </label>
+        <button class="compare-card" id="btn-greedy" type="button">
+          <span class="compare-card__icon" aria-hidden="true">↻</span>
+          <span class="compare-card__body">
+            <strong>Bandingkan dengan urutan otomatis</strong>
+            <small>Tekan untuk mengurutkan tujuan dengan greedy, lalu jalankan rute.</small>
+          </span>
+        </button>
       </section>
 
       <section class="block">
         <div class="block__head">
-          <h2 class="block__title">Rute Perjalanan</h2>
+          <h2 class="block__title">Hasil Rute</h2>
           <span class="badge" id="route-badge" hidden>0 ruas</span>
         </div>
-        <p class="hint" id="route-empty">Hitung rute untuk melihat jalur, jarak, dan waktu tempuh.</p>
+        <p class="hint" id="route-empty">Tekan Jalankan untuk melihat jalur, jarak, dan waktu tempuh.</p>
         <div class="route-result" id="route-result" hidden>
           <div class="route-total">
             <div class="route-stat">
@@ -74,7 +86,7 @@
           <ul class="route-legs" id="route-legs"></ul>
           <div class="route-actions">
             <button class="btn btn--sm btn--ghost" id="btn-animate" type="button" hidden>
-              ▶ Animasi Rute
+              ▶ Putar Rute
             </button>
           </div>
         </div>
@@ -116,6 +128,8 @@
       </section>
     </div>
   </aside>
+
+  <button id="btn-reopen" class="panel-reopen" type="button" aria-label="Tampilkan panel">⟨ Panel</button>
 
   <div class="toast" id="toast" hidden></div>
 

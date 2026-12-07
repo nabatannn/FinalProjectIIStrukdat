@@ -21,14 +21,15 @@ dan CDN untuk MapLibre GL JS.
 
 ## Fitur
 
-- Peta 3D MapLibre GL JS dengan gaya OpenFreeMap.
+- Peta MapLibre GL JS dengan gaya terang OpenFreeMap, default 2D dan bisa diubah ke 3D.
 - Pencarian lokasi melalui Nominatim.
 - Satu titik awal dan banyak titik tujuan.
 - Tambah titik lewat klik peta atau hasil pencarian.
 - Hapus titik dan ubah urutan tujuan secara manual.
 - Perhitungan rute jalan OSRM dengan garis rute dan auto-zoom.
 - Total jarak, estimasi waktu, serta jarak/waktu tiap ruas.
-- Opsi urutan tujuan otomatis dengan greedy nearest-neighbor.
+- Tombol urutkan tujuan otomatis dengan greedy nearest-neighbor.
+- Animasi panel, marker, dan garis rute.
 - Animasi marker mengikuti rute.
 - Analisis graph BFS, DFS, dan Dijkstra.
 
@@ -42,8 +43,8 @@ dan CDN untuk MapLibre GL JS.
 - **Greedy nearest-neighbor** memakai matriks jarak jalan OSRM untuk memilih
   tujuan terdekat berikutnya sampai semua tujuan terurut.
 
-Urutan manual tetap tersedia. Jika opsi greedy diaktifkan, urutan tujuan dihitung
-ulang saat tombol **Hitung Rute** ditekan.
+Urutan manual tetap tersedia. Tombol urutkan otomatis menghitung ulang urutan
+tujuan saat ditekan, lalu rute dapat dijalankan dengan tombol **Jalankan**.
 
 ## Sumber Data
 

@@ -22,6 +22,7 @@ export class UI {
     this.els = {
       panel: document.getElementById('panel'),
       collapse: document.getElementById('btn-collapse'),
+      reopen: document.getElementById('btn-reopen'),
       searchForm: document.getElementById('search-form'),
       searchInput: document.getElementById('search-input'),
       searchResults: document.getElementById('search-results'),
@@ -45,7 +46,7 @@ export class UI {
       routeDistance: document.getElementById('route-distance'),
       routeDuration: document.getElementById('route-duration'),
       routeLegs: document.getElementById('route-legs'),
-      toggleGreedy: document.getElementById('toggle-greedy'),
+      greedy: document.getElementById('btn-greedy'),
       animate: document.getElementById('btn-animate'),
     };
 
@@ -54,7 +55,10 @@ export class UI {
 
   _bind() {
     this.els.collapse?.addEventListener('click', () => {
-      this.els.panel.classList.toggle('is-collapsed');
+      this.els.panel.classList.add('is-collapsed');
+    });
+    this.els.reopen?.addEventListener('click', () => {
+      this.els.panel.classList.remove('is-collapsed');
     });
 
     this.els.addStart?.addEventListener('click', () => this.handlers.onAddKind?.('start'));
@@ -107,9 +111,7 @@ export class UI {
       this.handlers.onToggleGraph?.(this.els.toggleGraph.checked);
     });
 
-    this.els.toggleGreedy?.addEventListener('change', () => {
-      this.handlers.onToggleGreedy?.(this.els.toggleGreedy.checked);
-    });
+    this.els.greedy?.addEventListener('click', () => this.handlers.onGreedy?.());
 
     this.els.animate?.addEventListener('click', () => this.handlers.onAnimate?.());
   }
@@ -133,15 +135,20 @@ export class UI {
     }
   }
 
+  setGreedyBusy(busy) {
+    if (!this.els.greedy) return;
+    this.els.greedy.disabled = busy;
+  }
+
   setRouteBusy(busy) {
     if (!this.els.route) return;
     this.els.route.disabled = busy;
-    this.els.route.textContent = busy ? 'Menghitung…' : 'Hitung Rute';
+    this.els.route.textContent = busy ? 'Menjalankan…' : 'Jalankan';
   }
 
   setAnimating(active) {
     if (!this.els.animate) return;
-    this.els.animate.textContent = active ? '⏹ Stop Animasi' : '▶ Animasi Rute';
+    this.els.animate.textContent = active ? '⏹ Stop Putar' : '▶ Putar Rute';
     this.els.animate.classList.toggle('is-active', active);
   }
 
