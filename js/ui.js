@@ -43,9 +43,14 @@ export class UI {
       routeBadge: document.getElementById('route-badge'),
       routeEmpty: document.getElementById('route-empty'),
       routeResult: document.getElementById('route-result'),
+      routeSummary: document.getElementById('route-summary'),
       routeDistance: document.getElementById('route-distance'),
       routeDuration: document.getElementById('route-duration'),
+      routeStops: document.getElementById('route-stops'),
       routeLegs: document.getElementById('route-legs'),
+      greedyRow: document.getElementById('greedy-row'),
+      greedyDistance: document.getElementById('greedy-distance'),
+      greedyMeta: document.getElementById('greedy-meta'),
       greedy: document.getElementById('btn-greedy'),
       animate: document.getElementById('btn-animate'),
     };
@@ -138,6 +143,7 @@ export class UI {
   setGreedyBusy(busy) {
     if (!this.els.greedy) return;
     this.els.greedy.disabled = busy;
+    this.els.greedy.textContent = busy ? 'Membandingkan…' : 'Bandingkan';
   }
 
   setRouteBusy(busy) {
@@ -152,15 +158,22 @@ export class UI {
     this.els.animate.classList.toggle('is-active', active);
   }
 
-  renderRoute({ distance, duration, legs = [], labels = [] } = {}) {
+  renderRoute({ distance, duration, legs = [], labels = [], stopCount = 0 } = {}) {
     if (this.els.routeDistance) this.els.routeDistance.textContent = formatDistance(distance);
     if (this.els.routeDuration) this.els.routeDuration.textContent = formatDuration(duration);
+    if (this.els.routeStops) {
+      this.els.routeStops.textContent = `${stopCount} titik`;
+    }
+    if (this.els.routeSummary) {
+      this.els.routeSummary.textContent =
+        `Rute Anda sepanjang ${formatDistance(distance)}. Yakin itu yang terpendek? Tekan Bandingkan.`;
+    }
     this.setAnimating(false);
     if (this.els.animate) this.els.animate.hidden = false;
 
     const rows = legs.map((leg, index) => {
-      const from = labels[index] ?? String(index);
-      const to = labels[index + 1] ?? String(index + 1);
+      const from = shortName(labels[index] ?? String(index), 28);
+      const to = shortName(labels[index + 1] ?? String(index + 1), 28);
       return `<li class="route-leg">
         <span class="route-leg__path">${escapeHtml(from)} → ${escapeHtml(to)}</span>
         <span class="route-leg__meta">${escapeHtml(formatDistance(leg.distance))} · ${escapeHtml(
@@ -184,11 +197,22 @@ export class UI {
     if (this.els.routeLegs) this.els.routeLegs.innerHTML = '';
     if (this.els.routeDistance) this.els.routeDistance.textContent = '—';
     if (this.els.routeDuration) this.els.routeDuration.textContent = '—';
+    if (this.els.routeStops) this.els.routeStops.textContent = '—';
+    if (this.els.routeSummary) this.els.routeSummary.textContent = '';
     if (this.els.routeBadge) this.els.routeBadge.hidden = true;
+    this.clearGreedyCompare();
     if (this.els.animate) {
       this.setAnimating(false);
       this.els.animate.hidden = true;
     }
+  }
+
+  clearGreedyCompare() {
+    if (this.els.greedyDistance) this.els.greedyDistance.textContent = '—';
+    if (this.els.greedyMeta) {
+      this.els.greedyMeta.textContent = 'dari tiap posisi, pilih tujuan terdekat berikutnya';
+    }
+    this.els.greedyRow?.classList.remove('is-active');
   }
 
   renderSearchResults(results) {

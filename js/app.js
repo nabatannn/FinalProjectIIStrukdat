@@ -187,27 +187,50 @@ async function handleGreedy() {
   greedyBusy = true;
   ui.setGreedyBusy(true);
   stopAnimation();
-  invalidateRoute();
-  routeController?.abort();
+  mapView.clearRoute();
+  ui.clearRoute();
+  state.route = null;
 
-  const seq = routeSeq;
+  routeController?.abort();
+  const seq = ++routeSeq;
   const controller = new AbortController();
   routeController = controller;
 
   try {
-    const labels = await applyGreedyOrder(
-      [state.start, ...state.destinations],
-      controller.signal,
-    );
+    await applyGreedyOrder([state.start, ...state.destinations], controller.signal);
     if (seq !== routeSeq) return;
-    ui.showToast(`Urutan otomatis: ${labels.join(' → ')}.`);
+
+    const points = [state.start, ...state.destinations];
+    const labels = points.map((point) => point.name || 'Titik');
+    const route = await fetchOrderedRoute(points, { signal: controller.signal });
+    if (seq !== routeSeq) return;
+
+    state.route = route;
+    mapView.setRoute(route.geometry);
+    mapView.fitRoute(route.geometry);
+    ui.renderRoute({
+      distance: route.distance,
+      duration: route.duration,
+      legs: route.legs,
+      labels,
+      stopCount: state.destinations.length,
+    });
+    if (ui.els.routeSummary) {
+      ui.els.routeSummary.textContent =
+        `Rute otomatis (greedy) diterapkan: ${formatDistance(route.distance)}.`;
+    }
+    if (ui.els.greedyDistance) ui.els.greedyDistance.textContent = formatDistance(route.distance);
+    if (ui.els.greedyMeta) ui.els.greedyMeta.textContent = 'Urutan otomatis sudah diterapkan ke rute.';
+    ui.els.greedyRow?.classList.add('is-active');
+
+    ui.showToast(`Rute otomatis diterapkan: ${formatDistance(route.distance)}.`);
   } catch (error) {
     if (seq !== routeSeq) return;
     if (error.name === 'AbortError') return;
     console.error(error);
-    ui.showToast('Gagal mengurutkan tujuan dengan greedy.', 'error');
+    ui.showToast('Gagal menerapkan rute otomatis.', 'error');
   } finally {
-    if (routeController === controller) routeController = null;
+    if (seq === routeSeq) routeController = null;
     greedyBusy = false;
     ui.setGreedyBusy(false);
   }
@@ -236,7 +259,7 @@ async function handleRoute() {
   ui.setRouteBusy(true);
   try {
     const points = [state.start, ...state.destinations];
-    const labels = points.map((_, index) => (index === 0 ? 'S' : String(index)));
+    const labels = points.map((point) => point.name || 'Titik');
     const route = await fetchOrderedRoute(points, { signal: controller.signal });
     if (seq !== routeSeq) return;
 
@@ -248,6 +271,7 @@ async function handleRoute() {
       duration: route.duration,
       legs: route.legs,
       labels,
+      stopCount: state.destinations.length,
     });
 
     ui.showToast(`Rute ditemukan: ${formatDistance(route.distance)}.`);

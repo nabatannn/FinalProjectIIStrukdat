@@ -57,13 +57,6 @@
           <button class="btn btn--ghost" id="btn-reset" type="button">Reset</button>
           <button class="btn btn--cta" id="btn-route" type="button">Jalankan</button>
         </div>
-        <button class="compare-card" id="btn-greedy" type="button">
-          <span class="compare-card__icon" aria-hidden="true">↻</span>
-          <span class="compare-card__body">
-            <strong>Bandingkan dengan urutan otomatis</strong>
-            <small>Tekan untuk mengurutkan tujuan dengan greedy, lalu jalankan rute.</small>
-          </span>
-        </button>
       </section>
 
       <section class="block">
@@ -73,15 +66,41 @@
         </div>
         <p class="hint" id="route-empty">Tekan Jalankan untuk melihat jalur, jarak, dan waktu tempuh.</p>
         <div class="route-result" id="route-result" hidden>
-          <div class="route-total">
-            <div class="route-stat">
-              <span class="route-stat__value" id="route-distance">—</span>
-              <span class="route-stat__label">Total jarak</span>
+          <p class="route-summary" id="route-summary"></p>
+
+          <div class="route-compare">
+            <div class="compare-row is-active">
+              <div class="compare-row__main">
+                <span class="compare-row__label">Sesuai urutan</span>
+                <span class="compare-row__meta">mengikuti urutan klik Anda</span>
+              </div>
+              <span class="compare-row__value" id="route-distance">—</span>
             </div>
+            <div class="compare-row" id="greedy-row">
+              <div class="compare-row__main">
+                <span class="compare-row__label">Otomatis (Greedy Algorithm)</span>
+                <span class="compare-row__meta" id="greedy-meta">dari tiap posisi, pilih tujuan terdekat berikutnya</span>
+              </div>
+              <div class="compare-row__side">
+                <span class="compare-row__value" id="greedy-distance">—</span>
+                <button class="btn btn--sm btn--ghost" id="btn-greedy" type="button">Bandingkan</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="route-total">
             <div class="route-stat">
               <span class="route-stat__value" id="route-duration">—</span>
               <span class="route-stat__label">Estimasi waktu</span>
             </div>
+            <div class="route-stat">
+              <span class="route-stat__value" id="route-stops">—</span>
+              <span class="route-stat__label">Jumlah tujuan</span>
+            </div>
+          </div>
+
+          <div class="route-legs-head">
+            <span class="route-legs-title">Ruas perjalanan</span>
           </div>
           <ul class="route-legs" id="route-legs"></ul>
           <div class="route-actions">

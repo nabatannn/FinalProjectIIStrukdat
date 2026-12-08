@@ -878,6 +878,73 @@ body {
   animation: rise-in 0.34s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
+.route-summary {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #3c4043;
+}
+
+.route-compare {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.compare-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #fff;
+}
+
+.compare-row + .compare-row {
+  border-top: 1px solid var(--line);
+}
+
+.compare-row.is-active {
+  background: var(--accent-soft);
+}
+
+.compare-row__main {
+  min-width: 0;
+}
+
+.compare-row__label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.compare-row__meta {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.compare-row__side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.compare-row__value {
+  font-size: 20px;
+  font-weight: 800;
+  color: #3c4043;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .route-total {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -908,6 +975,18 @@ body {
 .route-stat__label {
   font-size: 11px;
   color: var(--muted);
+}
+
+.route-legs-head {
+  margin-top: 2px;
+}
+
+.route-legs-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .route-legs {
@@ -1039,4 +1118,3 @@ body {
   }
 }
 
-/*tes*/
