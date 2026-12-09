@@ -8,6 +8,12 @@ tujuan secara manual atau otomatis dengan greedy nearest-neighbor, lalu menghitu
 rute jalan menggunakan OSRM. Hasil rute ditampilkan sebagai garis di peta beserta
 jarak dan estimasi waktu per ruas.
 
+## Demo
+
+<video src="assets/demo.mp4" controls muted loop width="100%">
+  <a href="assets/demo.mp4">Lihat video demo</a>
+</video>
+
 ## Menjalankan
 
 ```bash
