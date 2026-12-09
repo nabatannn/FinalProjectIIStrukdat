@@ -10,15 +10,11 @@ jarak dan estimasi waktu per ruas.
 
 ## Demo
 
-<video src="assets/demo.mp4" controls muted loop width="100%">
-
-https://github.com/user-attachments/assets/834655c7-0300-431e-b9a3-c9c48ca68b28
 
 
+https://github.com/user-attachments/assets/f1cec76f-f80c-40a1-849a-67eccee52d2b
 
 
-  <a href="assets/demo.mp4">Lihat video demo</a>
-</video>
 
 ## Menjalankan
 
